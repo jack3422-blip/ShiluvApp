@@ -13,7 +13,9 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.Data
 import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.Worker
@@ -42,13 +44,22 @@ object Notifier {
         WorkManager.getInstance(ctx).enqueueUniquePeriodicWork(WORK, ExistingPeriodicWorkPolicy.KEEP, req)
     }
 
+    /** Immediate check (used by the "send test notification" button in settings). */
+    fun checkNow(ctx: Context) {
+        val req = OneTimeWorkRequestBuilder<CheckWorker>()
+            .setInputData(Data.Builder().putBoolean("force", true).build())
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            .build()
+        WorkManager.getInstance(ctx).enqueue(req)
+    }
+
     class CheckWorker(private val ctx: Context, params: WorkerParameters) : Worker(ctx, params) {
         override fun doWork(): Result {
             val prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             val cookie = prefs.getString("cookie", null) ?: return Result.success()
             // no night-time buzzing: outside 08:00-21:00 we just wait for the next run
             val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
-            if (hour < 8 || hour >= 21) return Result.success()
+            if (!inputData.getBoolean("force", false) && (hour < 8 || hour >= 21)) return Result.success()
             return try {
                 val conn = URL(BuildConfig.START_URL + "api/v1/notifications/pending").openConnection() as HttpURLConnection
                 conn.connectTimeout = 15000

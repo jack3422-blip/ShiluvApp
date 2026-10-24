@@ -115,10 +115,17 @@ class MainActivity : AppCompatActivity() {
             }
         })
 
+        web.addJavascriptInterface(Bridge(), "ShiluvAndroid")
         askNotificationPermission()
         Notifier.schedule(this)
 
         if (savedInstanceState != null) web.restoreState(savedInstanceState) else load()
+    }
+
+    /** Exposed to the website as window.ShiluvAndroid. */
+    inner class Bridge {
+        @android.webkit.JavascriptInterface
+        fun checkNow() { Notifier.checkNow(applicationContext) }
     }
 
     private val notifPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
