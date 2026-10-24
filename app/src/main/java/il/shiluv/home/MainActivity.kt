@@ -1,11 +1,14 @@
 package il.shiluv.home
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.graphics.Bitmap
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.view.View
 import android.webkit.CookieManager
@@ -20,6 +23,7 @@ import android.widget.Button
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 
 /** WebView wrapper for the Shiluv website. All data and logic stay on the server. */
@@ -78,6 +82,7 @@ class MainActivity : AppCompatActivity() {
             override fun onPageFinished(view: WebView, url: String) {
                 refresh.isRefreshing = false
                 CookieManager.getInstance().flush() // persist the login cookie after the app is closed
+                Notifier.saveCookie(this@MainActivity, CookieManager.getInstance().getCookie(BuildConfig.START_URL))
                 offline.visibility = if (failed) View.VISIBLE else View.GONE
             }
             override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
@@ -110,7 +115,18 @@ class MainActivity : AppCompatActivity() {
             }
         })
 
+        askNotificationPermission()
+        Notifier.schedule(this)
+
         if (savedInstanceState != null) web.restoreState(savedInstanceState) else load()
+    }
+
+    private val notifPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+
+    private fun askNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
 
     private fun load() {
