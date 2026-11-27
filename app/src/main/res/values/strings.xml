@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">שילוב</string>
+    <string name="app_name">תחזוקת הבית</string>
     <string name="offline_title">אין חיבור לשרת</string>
     <string name="offline_body">בדקו את החיבור לאינטרנט ונסו שוב. אם השרת היה רדום, זה יכול לקחת עד דקה.</string>
     <string name="retry">נסו שוב</string>
